@@ -1,41 +1,54 @@
 {
-  "strategy": "defined_risk_credit_spread",
+  "strategy": "dual_momentum_etf_rotation",
+  "status": "active",
+  "execution_venue": "local_claude_code_session",
   "guardrails": {
-    "max_total_risk_usd": 500,
-    "max_concurrent_positions": 1,
+    "max_position_usd": 100,
+    "max_deployed_per_rebalance_usd": 500,
     "allow_crypto": false,
-    "allow_naked_positions": false,
+    "allow_options": false,
+    "allow_leverage": false,
+    "allow_shorting": false,
     "require_human_confirmation_per_trade": false
   },
-  "instruments": {
-    "underlyings": ["SPY", "QQQ", "VOO"],
-    "structure": "vertical_credit_spread",
-    "expiration_dte_min": 30,
-    "expiration_dte_max": 45,
-    "short_strike_delta_target": 0.18,
-    "short_strike_delta_range": [0.16, 0.20]
+  "universe": {
+    "equity_etfs": ["VOO", "VTI", "QQQ", "SCHD", "IWM"],
+    "risk_off_asset": "BND"
   },
-  "direction_bias": {
-    "method": "sma_trend_filter",
-    "sma_period_months": 10,
-    "above_sma": "sell_put_spread",
-    "below_sma": "sell_call_spread"
+  "signal": {
+    "absolute_momentum": {
+      "method": "sma_trend_filter",
+      "sma_period_months": 10
+    },
+    "relative_momentum": {
+      "method": "trailing_return_rank",
+      "lookback_months": 12,
+      "max_positions": 5
+    }
   },
-  "position_management": {
-    "profit_take_pct_of_max_credit": 50,
-    "stop_loss_multiple_of_credit": 2
+  "rebalance": {
+    "cadence": "monthly",
+    "position_size_usd": 100,
+    "crash_mitigation": {
+      "trigger_drawdown_pct": 10,
+      "trigger_window_months": 3,
+      "trigger_underlying": "VOO",
+      "reduced_position_size_usd": 50
+    }
   },
   "event_pause_filter": {
     "enabled": true,
     "applies_to": "new_entries_only",
-    "watch": ["FOMC", "CPI", "underlying_constituent_earnings_shock", "major_market_wide_shock"]
+    "watch": ["FOMC", "CPI"],
+    "action": "delay_to_next_trading_day"
   },
-  "cadence": {
-    "check_interval": "hourly",
-    "market_hours_only": true,
-    "timezone": "America/New_York",
-    "weekdays_only": true
-  },
+  "shelved_strategies": [
+    {
+      "name": "defined_risk_credit_spread",
+      "reason": "robinhood-trading MCP does not yet support multi-leg spread orders",
+      "spec_file": "credit-spread-strategy.md"
+    }
+  ],
   "approved_by_account_owner": true,
   "approved_date": "2026-08-03"
 }

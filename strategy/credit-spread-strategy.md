@@ -1,6 +1,6 @@
 # Autonomous Options Trading Strategy — Defined-Risk Credit Spreads
 
-Status: approved by account owner on 2026-08-03. Executed via the `robinhood-trading` MCP server.
+Status: **SHELVED as of 2026-08-03.** Robinhood's official Trading MCP (`agent.robinhood.com/mcp/trading`) launched in beta supporting only `place_equity_order`, `get_equity_quotes`, and single-leg option orders — no multi-leg spread order placement. Since this strategy's entire design depends on atomic multi-leg vertical spreads to keep risk defined, it cannot be safely executed against the current API (single-leg execution would leave the position naked between fills, violating the "no undefined-risk positions" guardrail). Revisit if/when multi-leg support ships. Active strategy in the meantime: `dual-momentum-strategy.md`.
 
 ## Account owner's guardrails (hard limits, not suggestions)
 
