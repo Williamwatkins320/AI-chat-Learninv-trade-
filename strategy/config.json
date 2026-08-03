@@ -1,0 +1,41 @@
+{
+  "strategy": "defined_risk_credit_spread",
+  "guardrails": {
+    "max_total_risk_usd": 500,
+    "max_concurrent_positions": 1,
+    "allow_crypto": false,
+    "allow_naked_positions": false,
+    "require_human_confirmation_per_trade": false
+  },
+  "instruments": {
+    "underlyings": ["SPY", "QQQ", "VOO"],
+    "structure": "vertical_credit_spread",
+    "expiration_dte_min": 30,
+    "expiration_dte_max": 45,
+    "short_strike_delta_target": 0.18,
+    "short_strike_delta_range": [0.16, 0.20]
+  },
+  "direction_bias": {
+    "method": "sma_trend_filter",
+    "sma_period_months": 10,
+    "above_sma": "sell_put_spread",
+    "below_sma": "sell_call_spread"
+  },
+  "position_management": {
+    "profit_take_pct_of_max_credit": 50,
+    "stop_loss_multiple_of_credit": 2
+  },
+  "event_pause_filter": {
+    "enabled": true,
+    "applies_to": "new_entries_only",
+    "watch": ["FOMC", "CPI", "underlying_constituent_earnings_shock", "major_market_wide_shock"]
+  },
+  "cadence": {
+    "check_interval": "hourly",
+    "market_hours_only": true,
+    "timezone": "America/New_York",
+    "weekdays_only": true
+  },
+  "approved_by_account_owner": true,
+  "approved_date": "2026-08-03"
+}
