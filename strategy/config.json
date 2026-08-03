@@ -1,0 +1,54 @@
+{
+  "strategy": "dual_momentum_etf_rotation",
+  "status": "active",
+  "execution_venue": "local_claude_code_session",
+  "guardrails": {
+    "max_position_usd": 100,
+    "max_deployed_per_rebalance_usd": 500,
+    "allow_crypto": false,
+    "allow_options": false,
+    "allow_leverage": false,
+    "allow_shorting": false,
+    "require_human_confirmation_per_trade": false
+  },
+  "universe": {
+    "equity_etfs": ["VOO", "VTI", "QQQ", "SCHD", "IWM"],
+    "risk_off_asset": "BND"
+  },
+  "signal": {
+    "absolute_momentum": {
+      "method": "sma_trend_filter",
+      "sma_period_months": 10
+    },
+    "relative_momentum": {
+      "method": "trailing_return_rank",
+      "lookback_months": 12,
+      "max_positions": 5
+    }
+  },
+  "rebalance": {
+    "cadence": "monthly",
+    "position_size_usd": 100,
+    "crash_mitigation": {
+      "trigger_drawdown_pct": 10,
+      "trigger_window_months": 3,
+      "trigger_underlying": "VOO",
+      "reduced_position_size_usd": 50
+    }
+  },
+  "event_pause_filter": {
+    "enabled": true,
+    "applies_to": "new_entries_only",
+    "watch": ["FOMC", "CPI"],
+    "action": "delay_to_next_trading_day"
+  },
+  "shelved_strategies": [
+    {
+      "name": "defined_risk_credit_spread",
+      "reason": "robinhood-trading MCP does not yet support multi-leg spread orders",
+      "spec_file": "credit-spread-strategy.md"
+    }
+  ],
+  "approved_by_account_owner": true,
+  "approved_date": "2026-08-03"
+}
