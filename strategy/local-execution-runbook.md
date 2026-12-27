@@ -62,3 +62,19 @@ The retry is idempotent by design: it re-runs the same target-vs-actual comparis
 **True zero-interaction design:** both scripts check only their own run's isolated output (`logs\last_run.txt`, overwritten each time) for the status marker, so a popup only appears when something actually failed — silence means everything worked. No routine "go check" reminder is needed; the account owner is only interrupted when the automation genuinely needs attention (most likely: the local OAuth token expired, which requires a human browser login to fix — no software, including this one, can do that step unattended).
 
 **Known gap:** neither script currently verifies the market was actually open when it ran (holidays, Task Scheduler misfires on a weekend) — an off-hours run would likely surface as a `REBALANCE_STATUS: FAILED` popup (e.g. a quote/order error) rather than silently no-op, which is an acceptable false-positive alert rather than a silent miss.
+
+## Long options strategy — separate from the ETF rebalance above
+
+See `strategy/long-options-strategy.md` for the full disclosure before running this. This is built against the project's own research standard, at the account owner's explicit insistence, not because the research supports it.
+
+**Dry run first (do not skip):**
+```
+Read strategy/long-options-strategy.md and strategy/long-options-config.json. Using the robinhood-trading MCP server, compute the current SMA trend filter and 12-month momentum signal for SPY and QQQ (same method as the ETF strategy). For any underlying with a clear bullish or bearish signal, identify the specific near-the-money (delta 0.40-0.60) option contract at 30-45 DTE that would be bought. Check current holdings via get_portfolio for any existing long-options positions needing a stop-loss/profit-take/time-exit check. Tell me exactly what you would buy/sell and why — do NOT place any orders yet.
+```
+
+**Live run, once reviewed and approved:**
+```
+Read strategy/long-options-strategy.md and strategy/long-options-config.json for the approved strategy and its rules. Using the robinhood-trading MCP server: compute the SMA trend filter and 12-month momentum signal for SPY and QQQ; for a clear signal, buy a near-the-money (delta 0.40-0.60) call (bullish) or put (bearish) at 30-45 DTE, sized within the $500 total premium cap and the one-position-at-a-time limit; for any existing position, close it if it has hit the 50% stop-loss, the 100% profit-take, or is within 7 days of expiration. Then use your file-edit tool (not bash) to append a full record of the decision (including the option Greeks/contract details) to strategy/trade_log.jsonl tagged "strategy": "long_options", and commit and push it.
+```
+
+This can be run manually alongside the monthly ETF rebalance, or added as a third Task Scheduler entry following the same pattern (batch script, `--dangerously-skip-permissions`, `REBALANCE_STATUS` marker, failure-only popup) once you've reviewed at least one manual dry run and are comfortable automating it too.

@@ -49,6 +49,14 @@
       "spec_file": "credit-spread-strategy.md"
     }
   ],
+  "other_active_strategies": [
+    {
+      "name": "long_options",
+      "note": "Separate strategy, separate $500 budget, same trade_log.jsonl. Built against the project's own research standard at the account owner's explicit insistence \u2014 see spec_file for the disclosure.",
+      "spec_file": "long-options-strategy.md",
+      "config_file": "long-options-config.json"
+    }
+  ],
   "approved_by_account_owner": true,
   "approved_date": "2026-08-03"
 }
