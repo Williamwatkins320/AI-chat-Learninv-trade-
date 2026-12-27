@@ -1,0 +1,35 @@
+{
+  "strategy": "intraday_credit_spread",
+  "status": "active",
+  "execution_venue": "local_claude_code_session",
+  "operational_gap": "Needs continuous intraday monitoring during market hours, every trading day. The monthly Task Scheduler pattern used for the other strategies does not fit this cadence. Not yet solved - see local-execution-runbook.md.",
+  "safety_rule": {
+    "leg_order": "long_leg_first_confirmed_fill_then_short_leg",
+    "description": "The protective long leg is always bought and its fill confirmed before the short leg is sold. This is non-negotiable: it is what keeps max loss capped at premium paid instead of exposing the account to an uncapped loss. Selling the short leg first is forbidden under this strategy, with no exception.",
+    "if_short_leg_fails_to_fill": "stop_and_hold_long_leg_alone_no_retry"
+  },
+  "guardrails": {
+    "max_total_premium_at_risk_usd": 500,
+    "shared_budget_with": "long_options",
+    "max_concurrent_positions": 1,
+    "allow_naked_short_options": false,
+    "allow_crypto": false,
+    "require_human_confirmation_per_trade": false
+  },
+  "instruments": {
+    "underlying": "SPY",
+    "structures": ["put_credit_spread", "call_credit_spread", "iron_condor"],
+    "strike_selection": "outside_estimated_expected_move_from_implied_volatility"
+  },
+  "expiration": "same_day_or_within_week",
+  "position_management": {
+    "profit_take_pct_of_max_credit": 80,
+    "stop_loss_at_approx_premium_collected": true,
+    "time_exit_et": "15:20"
+  },
+  "cadence": "intraday_repeated_checks_during_market_hours",
+  "trade_log_file": "trade_log.jsonl",
+  "trade_log_tag": "intraday_credit_spread",
+  "approved_by_account_owner": true,
+  "approved_date": "2026-12-27"
+}

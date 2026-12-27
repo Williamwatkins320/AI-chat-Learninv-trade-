@@ -78,3 +78,18 @@ Read strategy/long-options-strategy.md and strategy/long-options-config.json for
 ```
 
 This can be run manually alongside the monthly ETF rebalance, or added as a third Task Scheduler entry following the same pattern (batch script, `--dangerously-skip-permissions`, `REBALANCE_STATUS` marker, failure-only popup) once you've reviewed at least one manual dry run and are comfortable automating it too.
+
+## Intraday credit spread / iron condor strategy — different cadence, not yet automated
+
+See `strategy/intraday-credit-spread-strategy.md` for the full strategy and, critically, the leg-ordering safety rule (protective long leg first, confirmed filled, only then the short leg — never the reverse).
+
+**This one does not fit the monthly Task Scheduler pattern.** It needs checking repeatedly through the trading day, every trading day — closer to the test-lab artifact's every-5-minutes cadence than a once-a-month rebalance. That has not been built yet. Options when you're ready to tackle it:
+- Run it manually during market hours when you're at your machine, using a prompt like the dry-run/live-run pattern above but checking back every 15-30 minutes.
+- Build a Task Scheduler entry that fires every 15-30 minutes during market hours (9:30am-4pm ET, weekdays) instead of once a month — same `.bat` pattern, much more frequent.
+
+**Dry run first:**
+```
+Read strategy/intraday-credit-spread-strategy.md and strategy/intraday-credit-spread-config.json. Using the robinhood-trading MCP server, check SPY's current price and implied volatility/options chain to estimate the expected move. Check current holdings via get_portfolio for any existing intraday_credit_spread or long_options position (they share the same $500 budget and one-position-at-a-time limit). If no position is open and conditions suggest a credit spread or iron condor (strikes outside the expected move), describe exactly which contracts you'd buy for the protective leg(s) first, then which you'd sell for the short leg(s) second, and the expected credit/collateral. If a position is already open, check it against the profit-take, stop-loss, and 3:20pm ET time exit rules. Do NOT place any orders yet.
+```
+
+**Live run** follows the same structure, but actually places orders - strictly: buy and confirm the fill of each protective long leg before selling the corresponding short leg, never the reverse, and if a short leg fails to fill, stop and hold the long leg alone rather than retrying. Log the outcome to `strategy/trade_log.jsonl` tagged `"strategy": "intraday_credit_spread"` and commit and push.

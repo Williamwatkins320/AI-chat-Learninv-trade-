@@ -55,6 +55,12 @@
       "note": "Separate strategy, separate $500 budget, same trade_log.jsonl. Built against the project's own research standard at the account owner's explicit insistence \u2014 see spec_file for the disclosure.",
       "spec_file": "long-options-strategy.md",
       "config_file": "long-options-config.json"
+    },
+    {
+      "name": "intraday_credit_spread",
+      "note": "Shares the $500 options budget with long_options (one position at a time across both). Approximates multi-leg spreads/condors as two sequential single-leg orders under a strict long-leg-first safety rule, since robinhood-trading cannot place multi-leg orders. Operational gap: needs continuous intraday monitoring, not yet automated.",
+      "spec_file": "intraday-credit-spread-strategy.md",
+      "config_file": "intraday-credit-spread-config.json"
     }
   ],
   "approved_by_account_owner": true,
