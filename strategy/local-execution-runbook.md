@@ -4,7 +4,22 @@
 
 The `robinhood-trading` MCP server requires an interactive OAuth browser sign-in. Cloud/remote Claude Code sessions (including Claude Code on the web) cannot complete that handshake — confirmed structurally unavailable, not just a one-off connection issue. The account owner's local Claude Code CLI session already completed this OAuth flow successfully. Given the dual-momentum strategy only rebalances monthly, running it locally (manually, once a month) is far simpler than building cloud infrastructure around a capability that doesn't work there.
 
-## What to run, once a month
+## Strategy pivot (2026-12-27) — stopping the ETF strategy, going options-only
+
+The account owner decided to stop `dual-momentum-strategy.md` and run `long-options-strategy.md` and `intraday-credit-spread-strategy.md` only. Two things need to happen locally to actually make this real — a decision in chat doesn't move money:
+
+**1. Disable the ETF rebalance automation first**, or next month's scheduled run will just re-buy ETFs with whatever cash is sitting in the account, undoing the pivot. In Windows Task Scheduler, disable or delete the triggers for `run_rebalance.bat` and `run_rebalance_retry.bat` (the "What to run, once a month" and "Automated execution" sections below are kept for historical reference only — do not run them again).
+
+**2. Sell the existing ETF positions to actually free the $500.** Run this in your local, already-authenticated Claude Code session:
+```
+Read strategy/dual-momentum-strategy.md and strategy/config.json. The account owner has decided to stop this strategy and go options-only. Using the robinhood-trading MCP server: check get_portfolio for the current ETF positions (VOO, VTI, QQQ, SCHD, IWM, and BND if held). Sell every one of them to close - confirm each fill via get_portfolio before moving to the next, and do not place any new ETF buy orders. Use your file-edit tool (not bash) to append a full record of each sale (ticker, shares, price, proceeds) to strategy/trade_log.jsonl tagged "strategy": "dual_momentum_etf_rotation", "action": "strategy_pivot_liquidation", and commit and push it. Report back the total cash proceeds, and note explicitly that equity sales typically settle T+1 - the cash may show as buying power immediately but won't be settled cash (which intraday-credit-spread-strategy.md's good-faith-violation rule requires) until the next business day.
+```
+
+Once that's run and you've confirmed via `get_portfolio` that the cash has actually settled, come back and tell me explicitly — only then should the capital-blocked gates on the two options strategies be lifted (their configs and the live-run prompts below are written to require that explicit confirmation, not just the decision to pivot).
+
+**3. Set up the options scan automation**, since these are now the primary strategies — `run_long_options_scan.bat` and `run_credit_spread_scan.bat` further down are documented but, per the setup audit, not yet actually created as Task Scheduler entries on your machine.
+
+## What to run, once a month (STOPPED 2026-12-27 — kept for reference, do not run)
 
 In your local, already-authenticated Claude Code session (in this repo), paste:
 
@@ -27,9 +42,9 @@ Read strategy/dual-momentum-strategy.md and strategy/config.json for the approve
 
 First live rebalance executed 2026-08-03: $100 each of VOO, VTI, QQQ, SCHD, IWM ($500 total), all 5 passed the trend filter. See `strategy/trade_log.jsonl` for the full record.
 
-## Automated execution (Windows Task Scheduler)
+## Automated execution (Windows Task Scheduler) (STOPPED 2026-12-27 — kept for reference, disable these triggers)
 
-Going forward, this runs unattended via two scheduled batch scripts on the account owner's local machine (`C:\Users\Will\AI-chat-Learninv-trade-`), invoking `claude -p "..." --dangerously-skip-permissions` — non-interactive, no confirmation prompts, real orders execute without a human present. This matches the account owner's explicit choice for full autonomy.
+This ran unattended via two scheduled batch scripts on the account owner's local machine (`C:\Users\Will\AI-chat-Learninv-trade-`), invoking `claude -p "..." --dangerously-skip-permissions` — non-interactive, no confirmation prompts, real orders execute without a human present. This matches the account owner's explicit choice for full autonomy.
 
 **Main rebalance — `run_rebalance.bat`, scheduled monthly (e.g. the 2nd of each month):**
 ```bat
@@ -67,7 +82,7 @@ The retry is idempotent by design: it re-runs the same target-vs-actual comparis
 
 See `strategy/long-options-strategy.md` for the full disclosure before running this. This is built against the project's own research standard, at the account owner's explicit insistence, not because the research supports it.
 
-**Capital-blocked (confirmed 2026-12-27):** total account capital is $500, all of it already deployed in the ETF strategy. There is no live capital for this strategy right now. The dry run below is safe to use any time (it places no orders), but the live-run prompt below will not place an order until the account owner explicitly says capital has been freed up or added for this strategy — treat that as a hard precondition, not just a budget check.
+**Pending capital liquidation (as of 2026-12-27):** this is now a primary strategy, but the $500 is still sitting in the (now-stopped) ETF positions, not cash — see "Strategy pivot," above, for the liquidation prompt that needs to actually run and settle first. The dry run below is safe to use any time (it places no orders), but the live-run prompt below will not place an order until the account owner explicitly confirms the ETF positions have been sold and cash has settled — treat that as a hard precondition, not just a budget check.
 
 **Dry run first (do not skip):**
 ```
@@ -131,7 +146,7 @@ This is a prompt, not a script - deliberately not automated, so it only runs whe
 
 See `strategy/intraday-credit-spread-strategy.md` for the full strategy and, critically, the leg-ordering safety rule (protective long leg first, confirmed filled, only then the short leg — never the reverse).
 
-**Capital-blocked (confirmed 2026-12-27):** total account capital is $500, all of it already deployed in the ETF strategy. There is no live capital for this strategy right now, so opening a new position isn't possible regardless of what the signal/strike selection says. The scan below only closes positions that don't exist yet, so it's harmless to run either way; the live-run prompt further down will not place an order until the account owner explicitly confirms capital is available.
+**Pending capital liquidation (as of 2026-12-27):** this is now a primary strategy, but the $500 is still sitting in the (now-stopped) ETF positions, not cash — see "Strategy pivot," above. Opening a new position isn't possible until that liquidation actually runs and settles, regardless of what the signal/strike selection says. The scan below only closes positions that don't exist yet, so it's harmless to run either way; the live-run prompt further down will not place an order until the account owner explicitly confirms the ETF positions have been sold and cash has settled.
 
 **Exiting an open position is now covered by `run_credit_spread_scan.bat` above** (every 5 minutes during market hours), which closes it safely (short leg first) when a profit-take, stop-loss, time-exit, or assignment-risk condition is hit.
 
