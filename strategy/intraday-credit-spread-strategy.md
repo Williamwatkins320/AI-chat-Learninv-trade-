@@ -42,6 +42,14 @@ Same-day (0DTE) or within the week, checked repeatedly through the trading day r
 
 **Operational gap — not yet solved:** this cadence does not fit the monthly Task Scheduler pattern used for the ETF and long-options strategies. Running this live requires a session actively checking positions multiple times during market hours, every trading day. This has not been built yet and needs its own decision before this strategy can run unattended — see the runbook.
 
+## Mandatory pre-trade Monte Carlo check
+
+Before buying the protective long leg, run `strategy/scripts/monte_carlo_check.py` (1000 simulated SPY price paths, Black-Scholes repriced along each path using the live spot price, live implied volatility, and live volume/open interest for the specific strikes under consideration - never cached values). It reports win rate, mean/median P&L, 5th/95th percentile outcomes, and a liquidity flag.
+
+- If the liquidity flag reads `THIN`, skip the trade - this strategy depends on getting a fair fill on both legs, and thin markets make that unreliable.
+- If the simulated win rate comes back materially lower than what the chosen strikes were supposed to imply (e.g., strikes were picked for an ~85% probability of staying out of the money but the simulation shows well under that), treat it as a red flag and skip - it means the live IV/expected-move estimate and the strike selection are inconsistent with each other.
+- Log the full simulation output to `strategy/trade_log.jsonl` alongside the trade decision, including skips.
+
 ## Exit rules
 
 - **Profit target:** close at a majority of max profit (the test-lab artifact mostly used ~75-95% of max credit collected).

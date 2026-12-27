@@ -34,6 +34,13 @@ The risk-mitigations below (liquid underlyings, near-the-money strikes, position
 - Price below its 10-month SMA and negative 12-month momentum → buy a put.
 - Mixed/ambiguous signal (e.g., above SMA but negative momentum) → no trade this cycle.
 
+## Mandatory pre-trade Monte Carlo check
+
+Before placing any order, run `strategy/scripts/monte_carlo_check.py` (1000 simulated price paths, Black-Scholes repriced along each path using the live spot price, live implied volatility, and the contract's live volume/open interest pulled from `robinhood-trading` immediately beforehand - never cached or remembered values). It reports win rate, mean/median P&L, 5th/95th percentile outcomes, and a liquidity flag if volume/open interest is too thin for a fair fill.
+
+- If the liquidity flag reads `THIN`, skip the trade regardless of what the simulation shows - a bad fill can erase any theoretical edge.
+- Log the full simulation output to `strategy/trade_log.jsonl` alongside the trade decision, win or skip - this is informational for this strategy (the account owner already chose to proceed with long options knowing the research shows negative average returns), not a gate that overrides the signal.
+
 ## Position management
 
 - **Stop-loss:** close at 50% loss of premium paid.
