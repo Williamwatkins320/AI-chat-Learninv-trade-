@@ -1,6 +1,8 @@
 # Long Options Strategy — Directional Calls/Puts
 
-Status: **ACTIVE**, built at the account owner's explicit, repeated, fully-informed insistence on 2026-12-27, after the research below was disclosed multiple times across this project. Executed via the `robinhood-trading` MCP server's single-leg option order support, from the account owner's **local** Claude Code session (same reason as the ETF strategy: OAuth can't complete in a cloud session).
+Status: **Built and risk-reviewed, but capital-blocked.** Designed at the account owner's explicit, repeated, fully-informed insistence on 2026-12-27, after the research below was disclosed multiple times across this project. Executed via the `robinhood-trading` MCP server's single-leg option order support, from the account owner's **local** Claude Code session (same reason as the ETF strategy: OAuth can't complete in a cloud session).
+
+**Capital status (confirmed 2026-12-27):** the account's total committed capital is $500, already fully deployed in `dual-momentum-strategy.md`'s ETF positions. The $500 cap referenced throughout this file is a target for *if and when* capital is allocated here — it is not money that currently exists separately for this strategy. The account owner wants to see results from the ETF strategy before adding more capital. **Do not place a live order under this strategy until the account owner explicitly says capital has been freed up or added for it.**
 
 ## Explicit disclosure — read before touching this file
 

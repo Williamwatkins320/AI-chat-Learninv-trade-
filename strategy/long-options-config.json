@@ -1,9 +1,10 @@
 {
   "strategy": "long_options",
-  "status": "active",
+  "status": "built_but_capital_blocked",
   "execution_venue": "local_claude_code_session",
   "built_against_research": true,
   "disclosure_note": "No paper gathered in this project supports buying options outright as positive-expected-value. Built at the account owner's explicit, informed insistence \u2014 see long-options-strategy.md for full disclosure.",
+  "capital_status": "Confirmed by account owner 2026-12-27: total account capital is $500, already fully deployed in the ETF strategy (see config.json capital_note). max_total_premium_at_risk_usd below is the cap IF capital is ever allocated here, not capital that exists now. Do not place a live order until the account owner explicitly says capital has been freed up or added for this strategy.",
   "guardrails": {
     "max_total_premium_at_risk_usd": 500,
     "max_concurrent_positions": 1,

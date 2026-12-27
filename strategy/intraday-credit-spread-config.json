@@ -1,7 +1,8 @@
 {
   "strategy": "intraday_credit_spread",
-  "status": "active",
+  "status": "built_but_capital_blocked",
   "execution_venue": "local_claude_code_session",
+  "capital_status": "Confirmed by account owner 2026-12-27: total account capital is $500, already fully deployed in the ETF strategy (see config.json capital_note). guardrails.max_total_premium_at_risk_usd below is the cap IF capital is ever allocated here, not capital that exists now. Do not place a live order until the account owner explicitly says capital has been freed up or added for this strategy.",
   "operational_gap": "Opening new positions still needs manual review (real-time strike/IV judgment) - the monthly Task Scheduler pattern used for the ETF strategy doesn't fit. Exiting open positions IS automated: run_credit_spread_scan.bat checks every 5 minutes during market hours - see local-execution-runbook.md.",
   "safety_rule": {
     "leg_order_opening": "long_leg_first_confirmed_fill_then_short_leg",

@@ -1,6 +1,8 @@
 # Intraday SPY Credit Spread / Iron Condor Strategy
 
-Status: **ACTIVE**, built 2026-12-27 at the account owner's request to approximate the "SPY bot test lab" artifact (a synthetic simulation built separately, not connected to real trading). Robinhood's `robinhood-trading` MCP server does not support multi-leg orders, so each spread is placed as two sequential single-leg orders, under a strict safety rule described below.
+Status: **Built and risk-reviewed, but capital-blocked.** Designed 2026-12-27 at the account owner's request to approximate the "SPY bot test lab" artifact (a synthetic simulation built separately, not connected to real trading). Robinhood's `robinhood-trading` MCP server does not support multi-leg orders, so each spread is placed as two sequential single-leg orders, under a strict safety rule described below.
+
+**Capital status (confirmed 2026-12-27):** the account's total committed capital is $500, already fully deployed in `dual-momentum-strategy.md`'s ETF positions. The $500 cap referenced throughout this file is a target for *if and when* capital is allocated here — it is not money that currently exists separately for this strategy. The account owner wants to see results from the ETF strategy before adding more capital. **Do not place a live order under this strategy until the account owner explicitly says capital has been freed up or added for it.**
 
 ## Why this is different from the long-options strategy, and what's reused
 

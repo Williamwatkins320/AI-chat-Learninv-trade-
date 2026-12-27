@@ -2,6 +2,8 @@
   "strategy": "dual_momentum_etf_rotation",
   "status": "active",
   "execution_venue": "local_claude_code_session",
+  "total_account_capital_usd": 500,
+  "capital_note": "Confirmed by account owner 2026-12-27: total committed capital across the whole Agentic account is $500, not an additional $500 per strategy. The full $500 is currently deployed in this ETF strategy (see trade_log.jsonl, first live rebalance 2026-08-03). The $500 figures in long-options-config.json and intraday-credit-spread-config.json describe a target/cap for those strategies if and when capital is actually allocated to them, not capital that exists separately today. Account owner wants to see results from this strategy before adding more capital - do not treat either options strategy as fundable without an explicit decision to reallocate or add funds.",
   "guardrails": {
     "max_position_usd": 100,
     "max_deployed_per_rebalance_usd": 500,
@@ -52,13 +54,15 @@
   "other_active_strategies": [
     {
       "name": "long_options",
-      "note": "Separate strategy, separate $500 budget, same trade_log.jsonl. Built against the project's own research standard at the account owner's explicit insistence \u2014 see spec_file for the disclosure.",
+      "status": "built_but_capital_blocked",
+      "note": "Not a separate $500 - see capital_note above. Currently $0 of actual free capital; the account's full $500 is in the ETF strategy. Same trade_log.jsonl. Built against the project's own research standard at the account owner's explicit insistence \u2014 see spec_file for the disclosure.",
       "spec_file": "long-options-strategy.md",
       "config_file": "long-options-config.json"
     },
     {
       "name": "intraday_credit_spread",
-      "note": "Shares the $500 options budget with long_options (one position at a time across both). Approximates multi-leg spreads/condors as two sequential single-leg orders under a strict long-leg-first safety rule, since robinhood-trading cannot place multi-leg orders. Operational gap: needs continuous intraday monitoring, not yet automated.",
+      "status": "built_but_capital_blocked",
+      "note": "Not a separate $500 - see capital_note above. Would share whatever capital is eventually allocated with long_options (one position at a time across both). Approximates multi-leg spreads/condors as two sequential single-leg orders under a strict long-leg-first safety rule, since robinhood-trading cannot place multi-leg orders.",
       "spec_file": "intraday-credit-spread-strategy.md",
       "config_file": "intraday-credit-spread-config.json"
     }
