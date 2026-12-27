@@ -20,14 +20,22 @@
     "check_ex_dividend_date_before_opening": true,
     "if_assigned": "halt_do_not_auto_resolve_log_in_full_for_manual_review"
   },
+  "account_type": "cash_confirmed_by_account_owner_2026-12-27",
   "day_trade_limit": {
     "max_same_day_round_trips_per_rolling_5_trading_days": 3,
-    "rationale": "Self-imposed cap kept under the FINRA Pattern Day Trader threshold (4+ day trades in 5 business days) regardless of whether the account is margin or cash. Does not replace verifying actual account type and settled cash."
+    "rationale": "General trading-frequency guardrail. PDT itself does not apply (confirmed cash account, not margin) - the binding constraint is settled_cash_check below, not this count."
+  },
+  "settled_cash_check": {
+    "applies_because": "cash_account_confirmed",
+    "risk": "good_faith_violation_from_opening_a_new_position_with_proceeds_that_have_not_settled_yet_options_generally_settle_T+1",
+    "rule": "before_opening_any_new_position_confirm_the_cash_used_is_settled_not_just_shown_as_buying_power",
+    "on_insufficient_settled_cash": "skip_entry_log_why_do_not_use_unsettled_funds"
   },
   "preflight_checks": {
     "buying_power_required_usd": 500,
     "shared_with": "long_options",
-    "options_approval_level_for_selling": "verify_before_first_live_run_not_yet_confirmed",
+    "settled_cash_required_not_just_buying_power": true,
+    "options_approval_level_for_selling": "confirmed_by_account_owner_2026-12-27",
     "on_approval_rejection": "stop_log_do_not_retry_or_workaround"
   },
   "guardrails": {

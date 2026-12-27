@@ -30,8 +30,8 @@ Selling the short leg before the long leg is filled is explicitly forbidden unde
 - **No naked short options ever**, enforced structurally by the leg-ordering rule above, not just by intention.
 - **Underlying:** SPY only (most liquid US options market).
 - **Structure:** put credit spread, call credit spread, or iron condor (both), each built from the leg-ordering rule above.
-- **Collateral:** the short leg's margin requirement (strike width minus premium collected, Ă— 100 per contract) must fit within whatever remains of the $500 budget after the long leg's cost — confirm via `get_portfolio`/buying power before selling the short leg. At $500 total, this realistically allows one contract at a time.
-- **Day-trade limit:** at most 3 same-day open-and-close round trips in any rolling 5-trading-day window (see "Pattern Day Trader risk," below). If opening a new position today would make the 4th same-day round trip in the trailing 5 trading days, skip the entry and log why — regardless of account type, since this is a self-imposed cap, not a reaction to a confirmed restriction.
+- **Collateral:** this is a cash account, so the short leg isn't naked-margined — it's covered by the long leg already held. The cash required is the strike width minus premium collected (Ă— 100 per contract), which must fit within whatever remains of the $500 budget after the long leg's cost — confirm via `get_portfolio`/buying power (and settled cash — see "Cash account settlement risk," below) before selling the short leg. At $500 total, this realistically allows one contract at a time.
+- **Day-trade limit:** at most 3 same-day open-and-close round trips in any rolling 5-trading-day window, as a general trading-frequency guardrail. The binding constraint for this (confirmed cash) account is actually settled cash before each new entry — see "Cash account settlement risk," below.
 
 ## Position matching — identifying which broker positions belong together
 
@@ -53,15 +53,19 @@ Mitigations built into the scan (reduce the exposure window, not eliminate the s
 - Before opening a new position, check whether SPY has an ex-dividend date before the chosen expiration, and if so prefer strikes/expirations that avoid holding a deep ITM short call through it, or skip the trade that cycle.
 - If a position is ever found assigned (a stock position appears in `get_portfolio` that doesn't match anything in `trade_log.jsonl`), treat this as a halt condition: do not attempt to automatically resolve it (e.g., by selling the stock), log it clearly with full detail, and leave it for the account owner to handle manually given the amounts involved are well outside this strategy's budget.
 
-## Pattern Day Trader risk
+## Cash account settlement risk (confirmed: this is a cash account, not margin)
 
-This strategy opens and closes positions same-day by design. On a margin account under $25,000 equity (this one, at $500), 4+ day trades within a rolling 5 business days triggers Pattern Day Trader restrictions, which can lock the account out of day trading for 90 days. On a cash account, PDT itself doesn't apply, but reusing unsettled funds too quickly triggers a good-faith violation instead. The day-trade limit in the guardrails above (max 3 in any rolling 5 trading days) is a self-imposed cap designed to stay under the PDT threshold regardless of which account type this is — confirm the actual account type and current settled cash separately; this cap reduces but does not replace that verification.
+Pattern Day Trader rules don't apply here — PDT is a margin-account restriction, and this account is cash. But cash accounts have their own version of the same problem: a **good-faith violation (GFV)**. Options generally settle T+1. If this strategy closes a position and then uses those proceeds to open a new one *before the closing trade has actually settled*, that's a good-faith violation; enough of them in a rolling 12-month window gets the account restricted to settled-cash-only trading for 90 days — which would stop this strategy cold mid-cycle.
 
-## Collateral and approval-level preflight check
+**The fix is to check settled cash specifically, not just total equity/buying power, before opening any new position:** `get_portfolio` can show enough buying power to open a trade using funds that technically haven't settled yet. Before buying the protective long leg of a new position, confirm the cash being used comes from settled funds (proceeds from a trade closed on a prior settled day, or cash that was never part of an unsettled sale), not from a same-day or still-settling close. If settled cash is insufficient, skip the entry rather than risk a GFV — this is stricter than just checking the day-trade cap below, and is the actual binding constraint for a cash account.
 
-Before any live run (not just before each trade), verify two things that aren't visible from the strategy files alone:
-1. **Buying power** — the account needs roughly $500 available across `long-options-strategy.md` and this strategy combined. Check `get_portfolio` for current buying power before trading; if it's materially below $500, stop and log clearly rather than attempting a trade that may partially fill.
-2. **Options approval level** — selling spreads/condors (even as separate single-leg orders) typically requires a higher approval tier than buying options alone. If a short-leg sell order is rejected for an approval-level reason, do not retry it or attempt a workaround — stop, log the rejection clearly, and leave the long leg (if already filled) exactly as described in the leg-ordering rule above.
+The day-trade limit below is still worth keeping as a general trading-frequency guardrail, but it's the settled-cash check above — not a PDT-style day-trade count — that actually matters for a cash account.
+
+## Collateral and preflight check
+
+Before any live run (not just before each trade), verify what isn't visible from the strategy files alone:
+1. **Buying power and settled cash** — the account needs roughly $500 available across `long-options-strategy.md` and this strategy combined, and (per "Cash account settlement risk," above) that amount needs to actually be settled, not just showing as buying power. Check `get_portfolio` for both before trading; if either is materially below what's needed, stop and log clearly rather than attempting a trade that may partially fill or trigger a GFV.
+2. **Options approval level** — confirmed by the account owner (2026-12-27) as approved for the structures this strategy needs. If a short-leg sell order is ever rejected for an approval-level reason anyway, do not retry it or attempt a workaround — stop, log the rejection clearly, and leave the long leg (if already filled) exactly as described in the leg-ordering rule above.
 
 ## Strike selection
 
