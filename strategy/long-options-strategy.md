@@ -49,7 +49,7 @@ Before placing any order, run `strategy/scripts/monte_carlo_check.py` (1000 simu
 
 ## Cadence
 
-Checked monthly, same cadence as the ETF strategy, reusing the same signal computation pass.
+New entries are considered monthly, same cadence as the ETF strategy, reusing the same signal computation pass. **Exiting an open position is checked far more often** - `run_options_scan.bat` (see the runbook) checks every 15 minutes during market hours and closes a position the moment it hits its stop-loss, profit-take, or time exit, rather than waiting for the next monthly check.
 
 ## Logging
 

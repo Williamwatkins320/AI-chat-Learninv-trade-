@@ -79,13 +79,41 @@ Read strategy/long-options-strategy.md and strategy/long-options-config.json for
 
 This can be run manually alongside the monthly ETF rebalance, or added as a third Task Scheduler entry following the same pattern (batch script, `--dangerously-skip-permissions`, `REBALANCE_STATUS` marker, failure-only popup) once you've reviewed at least one manual dry run and are comfortable automating it too.
 
-## Intraday credit spread / iron condor strategy — different cadence, not yet automated
+## Position scanning — checking open options positions for exit triggers
+
+Both options strategies have exit rules (stop-loss, profit-take, time exit) that can trigger at any point, not just when someone happens to ask. This scan checks every open position against its own strategy's exit rules and closes it if triggered - it does **not** open new positions, only monitors and exits existing ones.
+
+**Closing a spread/condor safely is the mirror image of opening one:** when opening, the protective long leg goes first so you're never naked. When closing, the danger is the opposite - if the long leg is sold first while the short leg is still open, you're left naked with the same uncapped risk. So on close: **buy back the short leg first, confirm it filled, and only then sell the long leg.** Never sell the long leg while a short leg is still outstanding.
+
+**Scan prompt:**
+```
+Read strategy/long-options-strategy.md, strategy/long-options-config.json, strategy/intraday-credit-spread-strategy.md, and strategy/intraday-credit-spread-config.json. Using the robinhood-trading MCP server, check get_portfolio for any open position under either strategy. For a long_options position: close it if it has hit the 50% stop-loss, the 100% profit-take, or is within 7 days of expiration. For an intraday_credit_spread position: close it if it has hit the 80% profit-take, the stop-loss (~premium collected), or the 3:20pm ET time exit - and close it safely by buying back the short leg first, confirming that fill, and only then selling the long leg; never sell the long leg while the short leg is still open. If no position is open, or an open position doesn't meet any exit condition yet, do nothing except note that the check ran with no action needed. Use your file-edit tool (not bash) to append the outcome to strategy/trade_log.jsonl (tagged with the relevant strategy name and action "scan_no_action" or "scan_exit"), and commit and push it. As the very last line of your output, print exactly REBALANCE_STATUS: OK if the check completed (whether or not it closed a position), or exactly REBALANCE_STATUS: FAILED if any error occurred.
+```
+
+**Automating it — `run_options_scan.bat`, Task Scheduler trigger set to repeat every 15 minutes during market hours (9:25am-4:00pm ET), Monday-Friday:**
+```bat
+@echo off
+cd /d C:\Users\Will\AI-chat-Learninv-trade-
+git pull origin main
+claude -p "Read strategy/long-options-strategy.md, strategy/long-options-config.json, strategy/intraday-credit-spread-strategy.md, and strategy/intraday-credit-spread-config.json. Using the robinhood-trading MCP server, check get_portfolio for any open position under either strategy. For a long_options position: close it if it has hit the 50%% stop-loss, the 100%% profit-take, or is within 7 days of expiration. For an intraday_credit_spread position: close it if it has hit the 80%% profit-take, the stop-loss (~premium collected), or the 3:20pm ET time exit - and close it safely by buying back the short leg first, confirming that fill, and only then selling the long leg; never sell the long leg while the short leg is still open. If no position is open, or an open position doesn't meet any exit condition yet, do nothing except note that the check ran with no action needed. Use your file-edit tool (not bash) to append the outcome to strategy/trade_log.jsonl (tagged with the relevant strategy name and action scan_no_action or scan_exit), and commit and push it. As the very last line of your output, print exactly REBALANCE_STATUS: OK if the check completed, or exactly REBALANCE_STATUS: FAILED if any error occurred." --dangerously-skip-permissions > logs\last_run.txt 2>&1
+type logs\last_run.txt >> logs\options_scan_log.txt
+findstr /C:"REBALANCE_STATUS: FAILED" logs\last_run.txt >nul
+if %errorlevel%==0 (
+    powershell -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('Options position scan FAILED - check logs\options_scan_log.txt','Options Scan Alert',0,48)"
+)
+```
+
+Set the Task Scheduler trigger to "repeat task every 15 minutes for a duration of 1 day," starting at 9:25am, on a daily schedule restricted to weekdays - same `REBALANCE_STATUS`/failure-popup pattern as the ETF rebalance scripts, so silence still means everything's fine. This closes the operational gap flagged below for the intraday credit spread strategy, and gives the long-options strategy much faster exit response than waiting for the next monthly check.
+
+## Intraday credit spread / iron condor strategy — opening still manual, exits now scanned
 
 See `strategy/intraday-credit-spread-strategy.md` for the full strategy and, critically, the leg-ordering safety rule (protective long leg first, confirmed filled, only then the short leg — never the reverse).
 
-**This one does not fit the monthly Task Scheduler pattern.** It needs checking repeatedly through the trading day, every trading day — closer to the test-lab artifact's every-5-minutes cadence than a once-a-month rebalance. That has not been built yet. Options when you're ready to tackle it:
-- Run it manually during market hours when you're at your machine, using a prompt like the dry-run/live-run pattern above but checking back every 15-30 minutes.
-- Build a Task Scheduler entry that fires every 15-30 minutes during market hours (9:30am-4pm ET, weekdays) instead of once a month — same `.bat` pattern, much more frequent.
+**Exiting an open position is now covered by `run_options_scan.bat` above** (every 15 minutes during market hours), which closes it safely (short leg first) when a profit-take, stop-loss, or time-exit condition is hit.
+
+**Opening a new position still does not fit the monthly Task Scheduler pattern** and remains manual for now - it needs real-time strike/IV judgment at entry, not just a rule check. Options when you're ready to automate entries too:
+- Run it manually during market hours when you're at your machine, using the dry-run/live-run pattern below, checking back every 15-30 minutes for a new setup.
+- Build a separate Task Scheduler entry that fires every 15-30 minutes during market hours to look for new entries, same `.bat` pattern as the scan job, but using the live-run prompt below instead.
 
 **Dry run first:**
 ```
