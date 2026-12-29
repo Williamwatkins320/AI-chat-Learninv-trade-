@@ -1,8 +1,8 @@
 {
   "strategy": "intraday_credit_spread",
-  "status": "pending_capital_liquidation",
+  "status": "active_capital_available",
   "execution_venue": "local_claude_code_session",
-  "capital_status": "Account owner decided 2026-12-27 to stop the ETF strategy and go options-only - this and long_options are now the primary strategies. But the $500 is still sitting in ETF shares as of this edit, not cash - it has NOT been liquidated yet. See config.json pivot_note and local-execution-runbook.md for the liquidation prompt. Do not place a live order until the account owner explicitly confirms the ETF positions have actually been sold and cash has settled - a strategic decision to pivot is not the same as capital actually being available.",
+  "capital_status": "ETF positions sold and cash confirmed settled by the account owner 2026-12-29. This and long_options are now the primary strategies, sharing whatever is actually shown as settled cash via get_portfolio at trade time (one position at a time across both) - verify the live figure rather than assuming exactly $500.",
   "operational_gap": "Opening new positions still needs manual review (real-time strike/IV judgment) - the monthly Task Scheduler pattern used for the ETF strategy doesn't fit. Exiting open positions IS automated: run_credit_spread_scan.bat checks every 5 minutes during market hours - see local-execution-runbook.md.",
   "safety_rule": {
     "leg_order_opening": "long_leg_first_confirmed_fill_then_short_leg",

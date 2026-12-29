@@ -1,8 +1,8 @@
 # Intraday SPY Credit Spread / Iron Condor Strategy
 
-Status: **Primary strategy as of 2026-12-27, pending capital liquidation.** The account owner decided to stop `dual-momentum-strategy.md` and go options-only (this strategy plus `long-options-strategy.md`). Designed 2026-12-27 at the account owner's request to approximate the "SPY bot test lab" artifact (a synthetic simulation built separately, not connected to real trading). Robinhood's `robinhood-trading` MCP server does not support multi-leg orders, so each spread is placed as two sequential single-leg orders, under a strict safety rule described below.
+Status: **ACTIVE, primary strategy as of 2026-12-27, capital available as of 2026-12-29.** The account owner stopped `dual-momentum-strategy.md` and went options-only (this strategy plus `long-options-strategy.md`). Designed 2026-12-27 at the account owner's request to approximate the "SPY bot test lab" artifact (a synthetic simulation built separately, not connected to real trading). Robinhood's `robinhood-trading` MCP server does not support multi-leg orders, so each spread is placed as two sequential single-leg orders, under a strict safety rule described below.
 
-**Capital status:** the $500 is still sitting in the (now-stopped) ETF strategy's positions as of this edit, not cash. See `local-execution-runbook.md`'s liquidation prompt — it needs to actually run in the local session and settle before this strategy has any real capital. **Do not place a live order under this strategy until the account owner explicitly confirms the ETF positions have been sold and cash has settled** — deciding to pivot is not the same as capital being available yet.
+**Capital status:** the ETF positions were sold and the account owner confirmed cash settled 2026-12-29. Still verify the actual current settled-cash figure via `get_portfolio` before each trade rather than assuming exactly $500.
 
 ## Why this is different from the long-options strategy, and what's reused
 

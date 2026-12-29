@@ -1,8 +1,8 @@
 # Long Options Strategy — Directional Calls/Puts
 
-Status: **Primary strategy as of 2026-12-27, pending capital liquidation.** The account owner decided to stop `dual-momentum-strategy.md` and go options-only (this strategy plus `intraday-credit-spread-strategy.md`). Designed at the account owner's explicit, repeated, fully-informed insistence on 2026-12-27, after the research below was disclosed multiple times across this project. Executed via the `robinhood-trading` MCP server's single-leg option order support, from the account owner's **local** Claude Code session (same reason as the ETF strategy: OAuth can't complete in a cloud session).
+Status: **ACTIVE, primary strategy as of 2026-12-27, capital available as of 2026-12-29.** The account owner stopped `dual-momentum-strategy.md` and went options-only (this strategy plus `intraday-credit-spread-strategy.md`). Designed at the account owner's explicit, repeated, fully-informed insistence on 2026-12-27, after the research below was disclosed multiple times across this project. Executed via the `robinhood-trading` MCP server's single-leg option order support, from the account owner's **local** Claude Code session (same reason as the ETF strategy: OAuth can't complete in a cloud session).
 
-**Capital status:** the $500 is still sitting in the (now-stopped) ETF strategy's positions as of this edit, not cash. See `local-execution-runbook.md`'s liquidation prompt — it needs to actually run in the local session and settle before this strategy has any real capital. **Do not place a live order under this strategy until the account owner explicitly confirms the ETF positions have been sold and cash has settled** — deciding to pivot is not the same as capital being available yet.
+**Capital status:** the ETF positions were sold and the account owner confirmed cash settled 2026-12-29. Still verify the actual current settled-cash figure via `get_portfolio` before each trade rather than assuming exactly $500 — sale proceeds can differ slightly from the original cost basis.
 
 ## Explicit disclosure — read before touching this file
 
