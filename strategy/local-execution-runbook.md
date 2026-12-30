@@ -82,7 +82,7 @@ The retry is idempotent by design: it re-runs the same target-vs-actual comparis
 
 See `strategy/long-options-strategy.md` for the full disclosure before running this. This is built against the project's own research standard, at the account owner's explicit insistence, not because the research supports it.
 
-**Capital available (confirmed 2026-12-29):** this is now a primary strategy. The ETF positions were sold and cash settled — the live-run prompt below checks the actual current figure via `get_portfolio` rather than assuming exactly $500 (sale proceeds can differ slightly from cost basis).
+**Capital status (updated 2026-12-30):** this is now a primary strategy, but a live dry run on 2026-12-30 found the account holding only $0.12, not the expected ~$500 — the "cash is settled" claim turned out to be premature. The account owner reports the ETF-sale proceeds are in transfer and expected to post around 2026-12-31. Do not trust a verbal "it's settled" claim again — the live-run prompt below checks the actual current figure via `get_portfolio` before doing anything, and skips the trade if settled cash isn't really there.
 
 **Dry run first (do not skip):**
 ```
@@ -134,6 +134,8 @@ if %errorlevel%==0 (
 
 Two separate Task Scheduler entries, same `REBALANCE_STATUS`/failure-popup pattern as the ETF rebalance script, so silence still means everything's fine. This closes the operational gap for the intraday credit spread strategy's exits, and gives the long-options strategy much faster exit response than waiting for the next monthly check.
 
+**Actually registered (confirmed 2026-12-30):** both `.bat` files exist on disk at the repo root and both Task Scheduler entries (`LongOptionsScan` every 15 min, `CreditSpreadScan` every 5 min, weekdays 9:25am-4:05pm) are live — verified via `Get-ScheduledTaskInfo`, next run shows correctly. One real constraint: both are set to the default "run only when logged on" logon type, meaning the PC needs to stay logged in (locking the screen is fine, logging out is not) for them to fire. Before this date, neither of these existed as real scheduled tasks anywhere — a full `Get-ScheduledTask` audit of every non-Microsoft task on the machine found nothing related to this project at all, meaning no automation (not this, not the older ETF rebalance scripts) had ever actually been running unattended.
+
 ## Emergency kill switch — flatten everything now
 
 If something looks wrong and you want to stop and close everything immediately, regardless of the normal exit rules, run this prompt yourself (don't wait for a scheduled scan):
@@ -142,11 +144,13 @@ Read strategy/long-options-strategy.md, strategy/long-options-config.json, strat
 ```
 This is a prompt, not a script - deliberately not automated, so it only runs when you actually invoke it.
 
+**Easiest way to fire it from your phone:** open the Claude app on your phone, in the session connected to this PC via Remote Control, and just type something clear like "kill switch" or "stop everything now." Any Claude session reading this file should recognize that as a request to run the exact prompt above immediately, without needing you to find or paste it yourself.
+
 ## Intraday credit spread / iron condor strategy — opening still manual, exits now scanned
 
 See `strategy/intraday-credit-spread-strategy.md` for the full strategy and, critically, the leg-ordering safety rule (protective long leg first, confirmed filled, only then the short leg — never the reverse).
 
-**Capital available (confirmed 2026-12-29):** this is now a primary strategy. The ETF positions were sold and cash settled — the live-run prompt below checks actual settled cash via `get_portfolio` rather than assuming exactly $500.
+**Capital status (updated 2026-12-30):** this is now a primary strategy, but a live dry run on 2026-12-30 found the account holding only $0.12, not the expected ~$500 — the "cash is settled" claim turned out to be premature. The account owner reports the ETF-sale proceeds are in transfer and expected to post around 2026-12-31. Do not trust a verbal "it's settled" claim again — the live-run prompt below checks actual settled cash via `get_portfolio` before doing anything, and skips the trade if it isn't really there.
 
 **Exiting an open position is now covered by `run_credit_spread_scan.bat` above** (every 5 minutes during market hours), which closes it safely (short leg first) when a profit-take, stop-loss, time-exit, or assignment-risk condition is hit.
 
