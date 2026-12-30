@@ -1,0 +1,66 @@
+{
+  "strategy": "intraday_credit_spread",
+  "status": "active_capital_available",
+  "execution_venue": "local_claude_code_session",
+  "capital_status": "ETF positions sold and cash confirmed settled by the account owner 2026-12-29. This and long_options are now the primary strategies, sharing whatever is actually shown as settled cash via get_portfolio at trade time (one position at a time across both) - verify the live figure rather than assuming exactly $500.",
+  "operational_gap": "Opening new positions still needs manual review (real-time strike/IV judgment) - the monthly Task Scheduler pattern used for the ETF strategy doesn't fit. Exiting open positions IS automated: run_credit_spread_scan.bat checks every 5 minutes during market hours - see local-execution-runbook.md.",
+  "safety_rule": {
+    "leg_order_opening": "long_leg_first_confirmed_fill_then_short_leg",
+    "leg_order_closing": "short_leg_first_confirmed_fill_then_long_leg",
+    "description": "Opening: the protective long leg is always bought and its fill confirmed before the short leg is sold. Closing: the mirror image - the short leg is always bought back and its fill confirmed before the long leg is sold. Both directions keep max loss capped at premium paid/collected instead of exposing the account to an uncapped naked position at any point. No exception either direction.",
+    "if_short_leg_fails_to_fill_on_open": "stop_and_hold_long_leg_alone_no_retry"
+  },
+  "position_matching": {
+    "method": "match_by_trade_id_logged_in_trade_log_jsonl",
+    "description": "get_portfolio has no concept of which legs form one spread. Every entry must log all legs of a trade together under one trade_id with exact contract symbols. The scan looks up those exact symbols in get_portfolio rather than inferring groupings from strike/expiration proximity.",
+    "on_missing_logged_leg": "halt_and_log_do_not_guess_see_reconciliation"
+  },
+  "assignment_risk": {
+    "disclosure": "SPY options are American-style and physically settled. A deep ITM short leg can be assigned any time before expiration, especially near ex-dividend dates, forcing a 100-share-per-contract stock position far beyond this account's $500 budget. The leg-ordering rule caps loss on the spread's own economics, not on an assignment event.",
+    "priority_close_trigger_short_leg_delta": 0.90,
+    "check_ex_dividend_date_before_opening": true,
+    "if_assigned": "halt_do_not_auto_resolve_log_in_full_for_manual_review"
+  },
+  "account_type": "cash_confirmed_by_account_owner_2026-12-27",
+  "day_trade_limit": {
+    "max_same_day_round_trips_per_rolling_5_trading_days": 3,
+    "rationale": "General trading-frequency guardrail. PDT itself does not apply (confirmed cash account, not margin) - the binding constraint is settled_cash_check below, not this count."
+  },
+  "settled_cash_check": {
+    "applies_because": "cash_account_confirmed",
+    "risk": "good_faith_violation_from_opening_a_new_position_with_proceeds_that_have_not_settled_yet_options_generally_settle_T+1",
+    "rule": "before_opening_any_new_position_confirm_the_cash_used_is_settled_not_just_shown_as_buying_power",
+    "on_insufficient_settled_cash": "skip_entry_log_why_do_not_use_unsettled_funds"
+  },
+  "preflight_checks": {
+    "buying_power_required_usd": 500,
+    "shared_with": "long_options",
+    "settled_cash_required_not_just_buying_power": true,
+    "options_approval_level_for_selling": "confirmed_by_account_owner_2026-12-27",
+    "on_approval_rejection": "stop_log_do_not_retry_or_workaround"
+  },
+  "guardrails": {
+    "max_total_premium_at_risk_usd": 500,
+    "shared_budget_with": "long_options",
+    "max_concurrent_positions": 1,
+    "allow_naked_short_options": false,
+    "allow_crypto": false,
+    "require_human_confirmation_per_trade": false
+  },
+  "instruments": {
+    "underlying": "SPY",
+    "structures": ["put_credit_spread", "call_credit_spread", "iron_condor"],
+    "strike_selection": "outside_estimated_expected_move_from_implied_volatility"
+  },
+  "expiration": "same_day_or_within_week",
+  "position_management": {
+    "profit_take_pct_of_max_credit": 80,
+    "stop_loss_at_approx_premium_collected": true,
+    "time_exit_et": "15:20"
+  },
+  "cadence": "intraday_repeated_checks_during_market_hours",
+  "trade_log_file": "trade_log.jsonl",
+  "trade_log_tag": "intraday_credit_spread",
+  "approved_by_account_owner": true,
+  "approved_date": "2026-12-27"
+}

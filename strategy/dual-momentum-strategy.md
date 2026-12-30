@@ -1,6 +1,6 @@
 # Autonomous Equity Trading Strategy — Dual Momentum ETF Rotation
 
-Status: **ACTIVE**, approved by account owner on 2026-08-03. Executed via the `robinhood-trading` MCP server, `place_equity_order` / `get_equity_quotes`. Runs from the account owner's **local** Claude Code session (already OAuth-authenticated there) rather than a cloud-scheduled Routine — see `local-execution-runbook.md`.
+Status: **STOPPED 2026-12-27** — account owner decided to go options-only (see `long-options-strategy.md` and `intraday-credit-spread-strategy.md`). Do not run the monthly rebalance prompt or `run_rebalance.bat`/`run_rebalance_retry.bat` again; disable or delete those Task Scheduler entries. The existing ETF positions need to be sold (see `local-execution-runbook.md`'s liquidation prompt) to free the capital for the options strategies — this file is kept for history and so the liquidation prompt has something to read, not because the strategy is still running. Previously **ACTIVE**, approved by account owner on 2026-08-03. Was executed via the `robinhood-trading` MCP server, `place_equity_order` / `get_equity_quotes`, from the account owner's **local** Claude Code session.
 
 ## Account owner's guardrails (hard limits, not suggestions)
 

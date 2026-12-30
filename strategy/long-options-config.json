@@ -1,0 +1,42 @@
+{
+  "strategy": "long_options",
+  "status": "active_capital_available",
+  "execution_venue": "local_claude_code_session",
+  "built_against_research": true,
+  "disclosure_note": "No paper gathered in this project supports buying options outright as positive-expected-value. Built at the account owner's explicit, informed insistence \u2014 see long-options-strategy.md for full disclosure.",
+  "capital_status": "ETF positions sold and cash confirmed settled by the account owner 2026-12-29. This and intraday_credit_spread are now the primary strategies, sharing whatever is actually shown as settled cash via get_portfolio at trade time - verify the live figure rather than assuming exactly $500 (sale proceeds can differ slightly from cost basis).",
+  "guardrails": {
+    "max_total_premium_at_risk_usd": 500,
+    "max_concurrent_positions": 1,
+    "allow_naked_short_options": false,
+    "allow_spreads": false,
+    "allow_crypto": false,
+    "require_human_confirmation_per_trade": false
+  },
+  "instruments": {
+    "underlyings": ["SPY", "QQQ"],
+    "structure": "long_single_leg_call_or_put",
+    "strike_delta_target_range": [0.40, 0.60],
+    "expiration_dte_min": 30,
+    "expiration_dte_max": 45
+  },
+  "direction_signal": {
+    "reused_from": "dual-momentum-strategy.md",
+    "method": "sma_trend_filter_plus_relative_momentum",
+    "sma_period_months": 10,
+    "momentum_lookback_months": 12,
+    "bullish_signal": "buy_call",
+    "bearish_signal": "buy_put",
+    "mixed_signal": "no_trade"
+  },
+  "position_management": {
+    "stop_loss_pct_of_premium": 50,
+    "profit_take_pct_of_premium": 100,
+    "time_exit_dte": 7
+  },
+  "cadence": "monthly",
+  "trade_log_file": "trade_log.jsonl",
+  "trade_log_tag": "long_options",
+  "approved_by_account_owner": true,
+  "approved_date": "2026-12-27"
+}
