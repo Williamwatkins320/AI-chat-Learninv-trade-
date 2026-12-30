@@ -1,10 +1,10 @@
 {
   "strategy": "long_options",
-  "status": "active_capital_available",
+  "status": "pending_transfer_settlement",
   "execution_venue": "local_claude_code_session",
   "built_against_research": true,
   "disclosure_note": "No paper gathered in this project supports buying options outright as positive-expected-value. Built at the account owner's explicit, informed insistence \u2014 see long-options-strategy.md for full disclosure.",
-  "capital_status": "ETF positions sold and cash confirmed settled by the account owner 2026-12-29. This and intraday_credit_spread are now the primary strategies, sharing whatever is actually shown as settled cash via get_portfolio at trade time - verify the live figure rather than assuming exactly $500 (sale proceeds can differ slightly from cost basis).",
+  "capital_status": "A 2026-12-29 verbal confirmation that cash had settled turned out to be premature - a live dry run on 2026-12-30 found the actual account held $0.12. The ETF sale proceeds are in a pending transfer, expected to post 2026-12-31. Do not treat a verbal 'it's settled' as sufficient again - always check get_portfolio directly before any live order, and do not place one until that check actually shows the needed amount.",
   "guardrails": {
     "max_total_premium_at_risk_usd": 500,
     "max_concurrent_positions": 1,

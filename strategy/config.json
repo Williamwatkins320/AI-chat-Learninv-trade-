@@ -2,9 +2,9 @@
   "strategy": "dual_momentum_etf_rotation",
   "status": "stopped_pivoting_to_options_only_2026-12-27",
   "execution_venue": "local_claude_code_session",
-  "pivot_note": "Account owner decided 2026-12-27 to stop this strategy and go options-only (long_options + intraday_credit_spread). Do NOT run the monthly rebalance prompt/scripts (run_rebalance.bat, run_rebalance_retry.bat) again - disable or delete those Task Scheduler entries. ETF positions were liquidated and cash confirmed settled by the account owner 2026-12-29 - see trade_log.jsonl for the liquidation record once it's logged locally.",
+  "pivot_note": "Account owner decided 2026-12-27 to stop this strategy and go options-only (long_options + intraday_credit_spread). Do NOT run the monthly rebalance prompt/scripts (run_rebalance.bat, run_rebalance_retry.bat) again - disable or delete those Task Scheduler entries. ETF positions were liquidated (see trade_log.jsonl). A verbal 'cash is settled' confirmation from 2026-12-29 turned out to be premature: a live dry run on 2026-12-30 found the actual account (647853282) held $0.12, not ~$500. Account owner then confirmed the transfer is still pending, expected to post 2026-12-31. Lesson applied below: do not mark capital available again from a verbal statement alone - the next confirmation needs to come with get_portfolio actually showing it.",
   "total_account_capital_usd": 500,
-  "capital_note": "Confirmed by account owner 2026-12-27: total committed capital across the whole Agentic account is $500, not an additional $500 per strategy. As of 2026-12-29 the account owner confirmed the ETF positions were sold and the cash has settled - it is now available to the options strategies below. Live-run prompts should still verify the actual current settled-cash figure via get_portfolio rather than assume exactly $500 (sale proceeds can differ slightly from the original cost basis).",
+  "capital_note": "Confirmed by account owner 2026-12-27: total committed capital across the whole Agentic account is $500, not an additional $500 per strategy. As of 2026-12-30, that $500 is NOT yet available - it's in a pending transfer from the ETF sale, expected to post 2026-12-31. A live-run prompt must check actual settled cash via get_portfolio every time regardless of what this file says - this file has already been wrong once about capital being available.",
   "guardrails": {
     "max_position_usd": 100,
     "max_deployed_per_rebalance_usd": 500,
@@ -55,15 +55,15 @@
   "now_primary_strategies": [
     {
       "name": "long_options",
-      "status": "active_capital_available",
-      "note": "Capital confirmed settled 2026-12-29. Same trade_log.jsonl. Built against the project's own research standard at the account owner's explicit insistence \u2014 see spec_file for the disclosure.",
+      "status": "pending_transfer_settlement",
+      "note": "Dry run executed 2026-12-30: correctly found $0.12 actual cash (not the ~$500 believed available) and placed no order. Transfer from ETF sale expected to post 2026-12-31. Same trade_log.jsonl. Built against the project's own research standard at the account owner's explicit insistence \u2014 see spec_file for the disclosure.",
       "spec_file": "long-options-strategy.md",
       "config_file": "long-options-config.json"
     },
     {
       "name": "intraday_credit_spread",
-      "status": "active_capital_available",
-      "note": "Capital confirmed settled 2026-12-29, shared with long_options (one position at a time across both). Approximates multi-leg spreads/condors as two sequential single-leg orders under a strict long-leg-first safety rule, since robinhood-trading cannot place multi-leg orders.",
+      "status": "pending_transfer_settlement",
+      "note": "Shares the same pending-transfer capital as long_options (one position at a time across both) - see long_options note above. Approximates multi-leg spreads/condors as two sequential single-leg orders under a strict long-leg-first safety rule, since robinhood-trading cannot place multi-leg orders.",
       "spec_file": "intraday-credit-spread-strategy.md",
       "config_file": "intraday-credit-spread-config.json"
     }
