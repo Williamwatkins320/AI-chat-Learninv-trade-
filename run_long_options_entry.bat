@@ -1,0 +1,13 @@
+@echo off
+cd /d C:\Users\Will\AI-chat-Learninv-trade-
+git pull origin main
+claude -p "Read strategy/long-options-strategy.md and strategy/long-options-config.json for the approved strategy and its rules. Using the robinhood-trading MCP server: check get_portfolio for current settled cash and any existing long_options or intraday_credit_spread position (they share one budget and a one-position-at-a-time limit across both - check both, and if either strategy already has a position open, do nothing except log that entry was skipped because a position is already open). If settled cash is insufficient for a new entry, skip it and log why - do not use buying power from unsettled proceeds. Otherwise compute the SMA trend filter and 12-month momentum signal for SPY and QQQ (same method as the ETF strategy); if neither has a clear bullish or bearish signal, do nothing except log that the check ran with no clear setup. If one does, identify a near-the-money (delta 0.40-0.60) call (bullish) or put (bearish) at 30-45 DTE, then run strategy/scripts/monte_carlo_check.py with that contract's live spot price, implied volatility, days to expiration, strike, premium, volume, and open interest (long_call or long_put mode, --stop-loss-pct 50 --profit-take-pct 100 --time-exit-dte 7). If the liquidity flag reads THIN, skip the trade and log why. Otherwise buy it, sized within the confirmed settled cash and the one-position-at-a-time limit. Use your file-edit tool (not bash) to append a full record of the outcome (whichever of the above it was, including the option Greeks/contract details and the full monte_carlo_check.py output when a trade was evaluated) to strategy/trade_log.jsonl tagged strategy long_options, action entry_no_action, entry_skipped_no_settled_cash, entry_skipped_thin_liquidity, or entry_opened, and commit and push it. As the very last line of your output, print exactly REBALANCE_STATUS: OK if the check completed, or exactly REBALANCE_STATUS: FAILED if any error occurred." --dangerously-skip-permissions > logs\last_run.txt 2>&1
+type logs\last_run.txt >> logs\long_options_entry_log.txt
+findstr /C:"REBALANCE_STATUS: FAILED" logs\last_run.txt >nul
+if %errorlevel%==0 (
+    powershell -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('Long options entry check FAILED - check logs\long_options_entry_log.txt','Options Entry Alert',0,48)"
+)
+findstr /C:"entry_opened" logs\last_run.txt >nul
+if %errorlevel%==0 (
+    powershell -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('Long options: a new position was opened. Check trade_log.jsonl for details.','Options Entry Alert',0,64)"
+)

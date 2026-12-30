@@ -94,7 +94,9 @@ Read strategy/long-options-strategy.md and strategy/long-options-config.json. Us
 Read strategy/long-options-strategy.md and strategy/long-options-config.json for the approved strategy and its rules. Using the robinhood-trading MCP server: check get_portfolio for current settled cash and any existing long_options or intraday_credit_spread position (they share one budget and a one-position-at-a-time limit across both - check both). If clear, compute the SMA trend filter and 12-month momentum signal for SPY and QQQ; for a clear signal, identify a near-the-money (delta 0.40-0.60) call (bullish) or put (bearish) at 30-45 DTE. Before placing any order, run strategy/scripts/monte_carlo_check.py with that contract's live spot price, implied volatility, days to expiration, strike, premium, volume, and open interest (long_call or long_put mode, --stop-loss-pct 50 --profit-take-pct 100 --time-exit-dte 7). If the liquidity flag reads THIN, skip the trade. Otherwise, buy it, sized within the confirmed settled cash and the one-position-at-a-time limit; for any existing position, close it if it has hit the 50% stop-loss, the 100% profit-take, or is within 7 days of expiration. Then use your file-edit tool (not bash) to append a full record of the decision (including the option Greeks/contract details and the full monte_carlo_check.py output) to strategy/trade_log.jsonl tagged "strategy": "long_options", and commit and push it.
 ```
 
-This can be run manually alongside the monthly ETF rebalance, or added as a third Task Scheduler entry following the same pattern (batch script, `--dangerously-skip-permissions`, `REBALANCE_STATUS` marker, failure-only popup) once you've reviewed at least one manual dry run and are comfortable automating it too.
+**Entries automated too (confirmed 2026-12-30, account owner's explicit request):** `run_long_options_entry.bat`, registered as a Task Scheduler entry firing once daily at 9:35am ET, weekdays (signal is the same monthly-style SMA/momentum computation as the ETF strategy - checking more than once a day doesn't add information, just risk). It checks settled cash and that neither options strategy already has a position open before doing anything, skips cleanly and logs why if cash isn't settled or the signal is unclear or liquidity is thin, and otherwise opens the position and logs it. Same `REBALANCE_STATUS`/failure-popup pattern as the scan scripts, plus a second popup specifically when a trade is actually opened (tagged `entry_opened` in the log), so it's visible on the PC screen the moment it happens, not just in the log file.
+
+**No new position opens unattended without passing every one of these gates: settled cash confirmed live via `get_portfolio`, a clear signal, the Monte Carlo check, and a liquidity check.** If any of those fails, the script logs why and does nothing - it does not retry, force a trade, or guess.
 
 ## Position scanning — checking open options positions for exit triggers
 
@@ -146,7 +148,7 @@ This is a prompt, not a script - deliberately not automated, so it only runs whe
 
 **Easiest way to fire it from your phone:** open the Claude app on your phone, in the session connected to this PC via Remote Control, and just type something clear like "kill switch" or "stop everything now." Any Claude session reading this file should recognize that as a request to run the exact prompt above immediately, without needing you to find or paste it yourself.
 
-## Intraday credit spread / iron condor strategy — opening still manual, exits now scanned
+## Intraday credit spread / iron condor strategy — entries and exits both automated
 
 See `strategy/intraday-credit-spread-strategy.md` for the full strategy and, critically, the leg-ordering safety rule (protective long leg first, confirmed filled, only then the short leg — never the reverse).
 
@@ -154,9 +156,9 @@ See `strategy/intraday-credit-spread-strategy.md` for the full strategy and, cri
 
 **Exiting an open position is now covered by `run_credit_spread_scan.bat` above** (every 5 minutes during market hours), which closes it safely (short leg first) when a profit-take, stop-loss, time-exit, or assignment-risk condition is hit.
 
-**Opening a new position still does not fit the monthly Task Scheduler pattern** and remains manual for now - it needs real-time strike/IV judgment at entry, not just a rule check. Options when you're ready to automate entries too:
-- Run it manually during market hours when you're at your machine, using the dry-run/live-run pattern below, checking back every 15-30 minutes for a new setup.
-- Build a separate Task Scheduler entry that fires every 15-30 minutes during market hours to look for new entries, same `.bat` pattern as the scan job, but using the live-run prompt below instead.
+**Opening a new position is automated too (confirmed 2026-12-30, account owner's explicit request):** `run_credit_spread_entry.bat`, registered as a Task Scheduler entry firing every 15 minutes during 9:25am-1:00pm ET, weekdays - stopping well before the 3:20pm time exit so a fresh position isn't opened with too little of the day left to work. It checks settled cash and that neither options strategy already has a position open before doing anything, skips cleanly and logs why if cash isn't settled, no setup is clear, or liquidity is thin, and otherwise opens the spread/condor (long leg first, confirmed filled, then the short leg) and logs it under one `trade_id`. Same `REBALANCE_STATUS`/failure-popup pattern as the scan script, plus a second popup specifically when a trade is actually opened (tagged `entry_opened`), visible on the PC screen the moment it happens.
+
+**No new position opens unattended without passing every one of these gates: settled cash confirmed live via `get_portfolio`, a clear setup, the Monte Carlo check, and a liquidity check.** If any of those fails, the script logs why and does nothing - it does not retry, force a trade, or guess.
 
 **Dry run first:**
 ```
