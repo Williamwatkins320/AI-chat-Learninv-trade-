@@ -4,7 +4,7 @@
   "execution_venue": "local_claude_code_session",
   "built_against_research": true,
   "disclosure_note": "No paper gathered in this project supports buying options outright as positive-expected-value. Built at the account owner's explicit, informed insistence \u2014 see long-options-strategy.md for full disclosure.",
-  "capital_status": "A 2026-12-29 verbal confirmation that cash had settled turned out to be premature - a live dry run on 2026-12-30 found the actual account held $0.12. The ETF sale proceeds are in a pending transfer, expected to post 2026-12-31. Do not treat a verbal 'it's settled' as sufficient again - always check get_portfolio directly before any live order, and do not place one until that check actually shows the needed amount.",
+  "capital_status": "Confirmed live via get_portfolio on 2026-12-31: settled cash is $500.12 (unsettled_funds: $0.00), so the entry gates will pass on capital grounds today. However, get_portfolio also showed a SEPARATE $500 pending_deposits, on top of the $500.12 already settled - the account owner confirmed only $500 total is approved (\"No only 500 for now\"), so that second deposit is NOT authorized capital. The hard cap is max_total_premium_at_risk_usd below ($500), enforced regardless of how much settled cash actually shows - do not size a position off total settled cash alone if it exceeds that cap.",
   "guardrails": {
     "max_total_premium_at_risk_usd": 500,
     "max_concurrent_positions": 1,
@@ -14,9 +14,15 @@
     "require_human_confirmation_per_trade": false
   },
   "instruments": {
-    "underlyings": ["SPY", "QQQ"],
+    "underlyings": [
+      "SPY",
+      "QQQ"
+    ],
     "structure": "long_single_leg_call_or_put",
-    "strike_delta_target_range": [0.40, 0.60],
+    "strike_delta_target_range": [
+      0.4,
+      0.6
+    ],
     "expiration_dte_min": 30,
     "expiration_dte_max": 45
   },

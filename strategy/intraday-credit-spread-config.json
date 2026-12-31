@@ -2,7 +2,7 @@
   "strategy": "intraday_credit_spread",
   "status": "pending_transfer_settlement",
   "execution_venue": "local_claude_code_session",
-  "capital_status": "A 2026-12-29 verbal confirmation that cash had settled turned out to be premature - a live dry run on 2026-12-30 found the actual account held $0.12. The ETF sale proceeds are in a pending transfer, expected to post 2026-12-31. Do not treat a verbal 'it's settled' as sufficient again - always check get_portfolio directly before any live order, and do not place one until that check actually shows the needed amount.",
+  "capital_status": "Confirmed live via get_portfolio on 2026-12-31: settled cash is $500.12 (unsettled_funds: $0.00), so the entry gates will pass on capital grounds today. However, get_portfolio also showed a SEPARATE $500 pending_deposits, on top of the $500.12 already settled - the account owner confirmed only $500 total is approved (\"No only 500 for now\"), so that second deposit is NOT authorized capital. The hard cap is max_total_premium_at_risk_usd below ($500), enforced regardless of how much settled cash actually shows - do not size a position off total settled cash alone if it exceeds that cap.",
   "operational_gap": "Opening new positions still needs manual review (real-time strike/IV judgment) - the monthly Task Scheduler pattern used for the ETF strategy doesn't fit. Exiting open positions IS automated: run_credit_spread_scan.bat checks every 5 minutes during market hours - see local-execution-runbook.md.",
   "safety_rule": {
     "leg_order_opening": "long_leg_first_confirmed_fill_then_short_leg",
@@ -17,7 +17,7 @@
   },
   "assignment_risk": {
     "disclosure": "SPY options are American-style and physically settled. A deep ITM short leg can be assigned any time before expiration, especially near ex-dividend dates, forcing a 100-share-per-contract stock position far beyond this account's $500 budget. The leg-ordering rule caps loss on the spread's own economics, not on an assignment event.",
-    "priority_close_trigger_short_leg_delta": 0.90,
+    "priority_close_trigger_short_leg_delta": 0.9,
     "check_ex_dividend_date_before_opening": true,
     "if_assigned": "halt_do_not_auto_resolve_log_in_full_for_manual_review"
   },
@@ -49,7 +49,11 @@
   },
   "instruments": {
     "underlying": "SPY",
-    "structures": ["put_credit_spread", "call_credit_spread", "iron_condor"],
+    "structures": [
+      "put_credit_spread",
+      "call_credit_spread",
+      "iron_condor"
+    ],
     "strike_selection": "outside_estimated_expected_move_from_implied_volatility"
   },
   "expiration": "same_day_or_within_week",
