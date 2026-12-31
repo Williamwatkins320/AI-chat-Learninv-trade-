@@ -17,8 +17,8 @@ The risk-mitigations below (liquid underlyings, near-the-money strikes, position
 
 ## Guardrails
 
-- **Total risk budget:** $500 max — same number already agreed for options exposure earlier in this project. Max loss on a long option is capped at premium paid, so $500 total premium at risk across open positions is the hard ceiling.
-- **Position limit:** one options position open at a time.
+- **Total risk budget:** $500 max — same number already agreed for options exposure earlier in this project, **shared with `intraday-credit-spread-strategy.md` and `intraday-momentum-options-strategy.md`**. Max loss on a long option is capped at premium paid, so $500 total premium at risk across open positions, across all three strategies, is the hard ceiling.
+- **Position limit:** one options position open at a time, across all three strategies combined, not one per strategy.
 - **No naked short options, no spreads** (this is long-only, single-leg, by design and by what the API supports).
 - **No crypto** (unrelated to this file — TextToQuant has no options support at all; this runs entirely through Robinhood).
 - **Fully autonomous**, consistent with every other strategy in this repo: no per-trade human confirmation once live.

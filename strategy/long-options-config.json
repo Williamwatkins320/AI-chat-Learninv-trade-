@@ -11,7 +11,11 @@
     "allow_naked_short_options": false,
     "allow_spreads": false,
     "allow_crypto": false,
-    "require_human_confirmation_per_trade": false
+    "require_human_confirmation_per_trade": false,
+    "shared_budget_with": [
+      "intraday_credit_spread",
+      "intraday_momentum_options"
+    ]
   },
   "instruments": {
     "underlyings": [

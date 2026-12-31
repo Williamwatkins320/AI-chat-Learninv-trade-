@@ -1,0 +1,64 @@
+{
+  "strategy": "intraday_momentum_options",
+  "status": "active",
+  "execution_venue": "local_claude_code_session",
+  "built_against_research": true,
+  "research_basis": "Gao, Han, Li & Zhou (2018), \"Market Intraday Momentum,\" Journal of Financial Economics 129(2), 394-414 - open-to-partway-through-session return predicts same-direction continuation over the rest of the session, generalized here into a rolling all-day check at the account owner's request. The separate, already-disclosed negative-average-expected-return research on buying options outright (see long-options-strategy.md) still applies to every contract this strategy buys - the Monte Carlo gate below is the real backstop.",
+  "capital_status": "Shares the same $500 hard cap and the same settled-cash verification as long_options and intraday_credit_spread. Do not size a position off total settled cash alone if it exceeds max_total_premium_at_risk_usd below, and exclude any unauthorized pending deposit from sizing, exactly as those two configs require.",
+  "account_type": "limited_margin_confirmed_live_via_get_accounts_2026-12-31",
+  "pdt_risk": {
+    "applies": true,
+    "reason": "Account type is limited_margin (not plain cash), confirmed live, which IS subject to Pattern Day Trader rules. Equity ($500.12) is far below the $25,000 PDT exemption threshold, so 4+ same-day round trips in a rolling 5 trading days triggers a restriction.",
+    "max_same_day_round_trips_per_rolling_5_trading_days_across_all_three_strategies": 3,
+    "enforcement": "must_be_checked_live_via_get_account_activity_before_every_entry_not_just_documented",
+    "on_limit_reached": "skip_entry_log_why_do_not_open_a_4th_same_day_round_trip"
+  },
+  "guardrails": {
+    "max_total_premium_at_risk_usd": 500,
+    "shared_budget_with": ["long_options", "intraday_credit_spread"],
+    "max_concurrent_positions_across_all_three_strategies": 1,
+    "allow_naked_short_options": false,
+    "allow_spreads": false,
+    "allow_crypto": false,
+    "require_human_confirmation_per_trade": false
+  },
+  "instruments": {
+    "underlying": "SPY",
+    "structure": "long_single_leg_call_or_put",
+    "strike_delta_target_range": [0.4, 0.6],
+    "expiration": "same_day_0dte_only"
+  },
+  "direction_signal": {
+    "method": "rolling_intraday_momentum",
+    "basis": "open_to_now_return_predicts_now_to_close_return_same_direction",
+    "significance_filter": "move_must_be_large_relative_to_live_implied_volatility_expected_move_not_just_nonzero",
+    "positive_signal": "buy_call",
+    "negative_signal": "buy_put",
+    "ambiguous_or_too_small": "no_trade_this_cycle"
+  },
+  "monte_carlo_gate": {
+    "script": "strategy/scripts/monte_carlo_check.py",
+    "sims": 1000,
+    "dte_convention": "fraction_of_24_hour_day_hours_remaining_div_24_never_a_whole_day_value_for_0dte",
+    "time_exit_hours": "hours_remaining_until_15:50_et",
+    "on_thin_liquidity_or_low_win_rate": "skip_log_why"
+  },
+  "position_management": {
+    "stop_loss_pct_of_premium": 50,
+    "profit_take_pct_of_premium": 100,
+    "time_exit_et": "15:50"
+  },
+  "entry_window_et": {
+    "start": "10:00",
+    "end": "14:30",
+    "rationale": "skip noisy open-auction pricing in the first 30 minutes; stop new entries by 2:30pm ET so there is enough of the session left for the predicted continuation to play out before the 3:50pm time exit"
+  },
+  "cadence": {
+    "entries": "every_15_minutes_during_entry_window",
+    "exits": "every_5_minutes_09:25_to_16:05_et"
+  },
+  "trade_log_file": "trade_log.jsonl",
+  "trade_log_tag": "intraday_momentum_options",
+  "approved_by_account_owner": true,
+  "approved_date": "2026-12-31"
+}

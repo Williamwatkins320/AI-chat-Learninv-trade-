@@ -21,27 +21,33 @@
     "check_ex_dividend_date_before_opening": true,
     "if_assigned": "halt_do_not_auto_resolve_log_in_full_for_manual_review"
   },
-  "account_type": "cash_confirmed_by_account_owner_2026-12-27",
+  "account_type": "limited_margin_confirmed_live_via_get_accounts_2026-12-31_not_a_plain_cash_account_as_previously_assumed",
   "day_trade_limit": {
     "max_same_day_round_trips_per_rolling_5_trading_days": 3,
-    "rationale": "General trading-frequency guardrail. PDT itself does not apply (confirmed cash account, not margin) - the binding constraint is settled_cash_check below, not this count."
+    "rationale": "PDT DOES apply - account type is limited_margin (not cash as previously assumed), confirmed live via get_accounts on 2026-12-31. Equity (00.12) is far below the $25,000 PDT exemption, so 4+ same-day round trips in a rolling 5 trading days triggers a restriction. This count must be checked live (get_account_activity or equivalent) across intraday_credit_spread, long_options, AND intraday_momentum_options combined before every entry, not just documented here."
   },
   "settled_cash_check": {
-    "applies_because": "cash_account_confirmed",
+    "applies_because": "required_for_every_account_type_not_only_cash_confirm_live_regardless",
     "risk": "good_faith_violation_from_opening_a_new_position_with_proceeds_that_have_not_settled_yet_options_generally_settle_T+1",
     "rule": "before_opening_any_new_position_confirm_the_cash_used_is_settled_not_just_shown_as_buying_power",
     "on_insufficient_settled_cash": "skip_entry_log_why_do_not_use_unsettled_funds"
   },
   "preflight_checks": {
     "buying_power_required_usd": 500,
-    "shared_with": "long_options",
+    "shared_with": [
+      "long_options",
+      "intraday_momentum_options"
+    ],
     "settled_cash_required_not_just_buying_power": true,
     "options_approval_level_for_selling": "confirmed_by_account_owner_2026-12-27",
     "on_approval_rejection": "stop_log_do_not_retry_or_workaround"
   },
   "guardrails": {
     "max_total_premium_at_risk_usd": 500,
-    "shared_budget_with": "long_options",
+    "shared_budget_with": [
+      "long_options",
+      "intraday_momentum_options"
+    ],
     "max_concurrent_positions": 1,
     "allow_naked_short_options": false,
     "allow_crypto": false,

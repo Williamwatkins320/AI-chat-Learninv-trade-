@@ -28,12 +28,12 @@ Selling the short leg before the long leg is filled is explicitly forbidden unde
 
 ## Guardrails
 
-- **Total risk budget:** $500, **shared with `long-options-strategy.md`** — one position at a time across *both* strategies combined, not one of each. Check both before opening either.
+- **Total risk budget:** $500, **shared with `long-options-strategy.md` and `intraday-momentum-options-strategy.md`** — one position at a time across *all three* strategies combined, not one each. Check all three before opening any.
 - **No naked short options ever**, enforced structurally by the leg-ordering rule above, not just by intention.
 - **Underlying:** SPY only (most liquid US options market).
 - **Structure:** put credit spread, call credit spread, or iron condor (both), each built from the leg-ordering rule above.
-- **Collateral:** this is a cash account, so the short leg isn't naked-margined — it's covered by the long leg already held. The cash required is the strike width minus premium collected (Ă— 100 per contract), which must fit within whatever remains of the $500 budget after the long leg's cost — confirm via `get_portfolio`/buying power (and settled cash — see "Cash account settlement risk," below) before selling the short leg. At $500 total, this realistically allows one contract at a time.
-- **Day-trade limit:** at most 3 same-day open-and-close round trips in any rolling 5-trading-day window, as a general trading-frequency guardrail. The binding constraint for this (confirmed cash) account is actually settled cash before each new entry — see "Cash account settlement risk," below.
+- **Collateral:** the short leg isn't naked-margined — it's covered by the long leg already held. The cash required is the strike width minus premium collected (Ă— 100 per contract), which must fit within whatever remains of the $500 budget after the long leg's cost — confirm via `get_portfolio`/buying power (and settled cash — see "Account settlement and PDT risk," below) before selling the short leg. At $500 total, this realistically allows one contract at a time.
+- **Day-trade limit:** at most 3 same-day open-and-close round trips in any rolling 5-trading-day window, **across all three strategies combined**, checked live before every entry — see "Account settlement and PDT risk," below. This is a hard gate here, not just a guideline, because PDT actually applies to this account.
 
 ## Position matching — identifying which broker positions belong together
 
@@ -55,18 +55,18 @@ Mitigations built into the scan (reduce the exposure window, not eliminate the s
 - Before opening a new position, check whether SPY has an ex-dividend date before the chosen expiration, and if so prefer strikes/expirations that avoid holding a deep ITM short call through it, or skip the trade that cycle.
 - If a position is ever found assigned (a stock position appears in `get_portfolio` that doesn't match anything in `trade_log.jsonl`), treat this as a halt condition: do not attempt to automatically resolve it (e.g., by selling the stock), log it clearly with full detail, and leave it for the account owner to handle manually given the amounts involved are well outside this strategy's budget.
 
-## Cash account settlement risk (confirmed: this is a cash account, not margin)
+## Account settlement and PDT risk (corrected 2026-12-31: this account is `limited_margin`, not a plain cash account as earlier assumed)
 
-Pattern Day Trader rules don't apply here — PDT is a margin-account restriction, and this account is cash. But cash accounts have their own version of the same problem: a **good-faith violation (GFV)**. Options generally settle T+1. If this strategy closes a position and then uses those proceeds to open a new one *before the closing trade has actually settled*, that's a good-faith violation; enough of them in a rolling 12-month window gets the account restricted to settled-cash-only trading for 90 days — which would stop this strategy cold mid-cycle.
+An earlier version of this file assumed a plain cash account and concluded PDT didn't apply. A live `get_accounts` check on 2026-12-31 showed the account's actual type is `limited_margin` — **Pattern Day Trader rules DO apply.** 4+ same-day open-and-close round trips in a rolling 5 business days triggers a PDT restriction once account equity is below $25,000, which this $500 account always will be. With three strategies now capable of same-day round trips (this one, and `intraday-momentum-options-strategy.md`), hitting that count by accident is a real risk, not a theoretical one.
 
-**The fix is to check settled cash specifically, not just total equity/buying power, before opening any new position:** `get_portfolio` can show enough buying power to open a trade using funds that technically haven't settled yet. Before buying the protective long leg of a new position, confirm the cash being used comes from settled funds (proceeds from a trade closed on a prior settled day, or cash that was never part of an unsettled sale), not from a same-day or still-settling close. If settled cash is insufficient, skip the entry rather than risk a GFV — this is stricter than just checking the day-trade cap below, and is the actual binding constraint for a cash account.
+**This makes the day-trade limit above a hard, live-checked gate, not a guideline:** before opening any new position, pull actual recent account activity (`get_account_activity` or equivalent) and count real same-day round trips across `intraday_credit_spread`, `long_options`, and `intraday_momentum_options` combined over the trailing 5 trading days. If that count is already at 3, skip the entry and log why — do not open a 4th.
 
-The day-trade limit below is still worth keeping as a general trading-frequency guardrail, but it's the settled-cash check above — not a PDT-style day-trade count — that actually matters for a cash account.
+Settled cash still matters separately and should still be checked before every new entry (using unsettled proceeds risks a good-faith violation regardless of account type), but the PDT count above is now an equally binding constraint, not a secondary one.
 
 ## Collateral and preflight check
 
 Before any live run (not just before each trade), verify what isn't visible from the strategy files alone:
-1. **Buying power and settled cash** — the account needs roughly $500 available across `long-options-strategy.md` and this strategy combined, and (per "Cash account settlement risk," above) that amount needs to actually be settled, not just showing as buying power. Check `get_portfolio` for both before trading; if either is materially below what's needed, stop and log clearly rather than attempting a trade that may partially fill or trigger a GFV.
+1. **Buying power and settled cash** — the account needs roughly $500 available, shared across `long-options-strategy.md`, `intraday-momentum-options-strategy.md`, and this strategy combined (one $500 budget total, not $500 each), and (per "Account settlement and PDT risk," above) that amount needs to actually be settled, not just showing as buying power. Check `get_portfolio` before trading; if it's materially below what's needed, stop and log clearly rather than attempting a trade that may partially fill or trigger a GFV.
 2. **Options approval level** — confirmed by the account owner (2026-12-27) as approved for the structures this strategy needs. If a short-leg sell order is ever rejected for an approval-level reason anyway, do not retry it or attempt a workaround — stop, log the rejection clearly, and leave the long leg (if already filled) exactly as described in the leg-ordering rule above.
 
 ## Strike selection
@@ -77,7 +77,7 @@ Pick strikes so the short leg sits outside a reasonable probability-of-touch ban
 
 Same-day (0DTE) or within the week, checked repeatedly through the trading day rather than once a month.
 
-**Exits are scanned every 5 minutes during market hours** (see the runbook's `run_credit_spread_scan.bat`) — tighter than the 15-minute cadence used for `long-options-strategy.md`, since same-day/weekly positions decay and move faster. **Opening new positions is still manual** — it needs real-time strike/IV judgment at entry, not just a rule check.
+**Exits are scanned every 5 minutes during market hours** (see the runbook's `run_credit_spread_scan.bat`) — tighter than the 15-minute cadence used for `long-options-strategy.md`, since same-day/weekly positions decay and move faster. **Entries are also automated** (`run_credit_spread_entry.bat`, every 15 minutes, 9:25am-1:00pm ET) — updated 2026-12-31; this file's earlier "still manual" note is stale.
 
 ## Reconciliation — when the log and the broker disagree
 
