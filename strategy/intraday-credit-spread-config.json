@@ -45,7 +45,8 @@
     "max_concurrent_positions": 1,
     "allow_naked_short_options": false,
     "allow_crypto": false,
-    "require_human_confirmation_per_trade": false
+    "require_human_confirmation_per_trade": false,
+    "options_approval_level_for_selling": "Re-confirmed by account owner 2026-12-31, after a live get_accounts check during an actual automated run showed option_level_2 (which at most brokers, including Robinhood, typically covers long calls/puts but not spreads) and this was raised explicitly as a possible blocker. Account owner says it is now approved for spreads specifically, not just options in general. Not yet proven by an actual order - this account has had verbal confirmations turn out wrong twice before (capital settlement). If a real order is ever rejected by the broker for approval reasons, treat that as the authoritative answer over this note and halt the strategy until re-verified."
   },
   "instruments": {
     "underlying": "SPY",
