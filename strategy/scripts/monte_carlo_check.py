@@ -29,9 +29,17 @@ Long option (long_options strategy):
       --strike 715 --premium 8.20 \\
       --stop-loss-pct 50 --profit-take-pct 100 --time-exit-dte 7
 
-Credit spread or iron condor (intraday_credit_spread strategy):
+Credit spread or iron condor (intraday_credit_spread strategy, same-day/0DTE):
+  --dte is a fraction of a 24-hour calendar day, NOT a whole trading day -
+  for a same-day position, set it to (hours actually remaining to
+  expiration) / 24, e.g. 6.2 hours left is --dte 0.2583, not --dte 1.
+  Passing --dte 1 here would simulate a full 24 hours of price movement
+  for a position that may only have a few hours left, wildly overstating
+  risk (an earlier version of this example did exactly that, and this
+  script now refuses that combination - see the --time-exit-hours check
+  below).
   python3 monte_carlo_check.py iron_condor \\
-      --spot 712.50 --iv 0.14 --dte 1 \\
+      --spot 712.50 --iv 0.14 --dte 0.2583 --steps-per-day 48 \\
       --short-put 705 --long-put 700 --short-call 720 --long-call 725 \\
       --credit 1.20 --profit-take-pct 80 --time-exit-hours 5.83
 
@@ -149,6 +157,15 @@ def main():
     p.add_argument("--volume", type=int, help="contract volume, for a liquidity flag only")
     p.add_argument("--open-interest", type=int, help="open interest, for a liquidity flag only")
     args = p.parse_args()
+
+    if args.time_exit_hours is not None and args.dte >= 1:
+        sys.exit(
+            f"--dte {args.dte} with --time-exit-hours {args.time_exit_hours} looks like the "
+            "trading-day/calendar-hours unit mistake this script used to make silently: "
+            "--time-exit-hours only makes sense for a same-day/intraday position, where --dte "
+            "should be a fraction of a day (hours actually remaining to expiration / 24), not a "
+            "whole number like 1. Recompute --dte as hours_to_expiration / 24 and retry."
+        )
 
     dt_years = 1.0 / TRADING_DAYS_PER_YEAR / args.steps_per_day
     total_steps = max(1, int(round(args.dte * args.steps_per_day)))
